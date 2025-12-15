@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>To My Love - 生日快乐</title>
+    <!-- 引入浪漫字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #ff7675;
+            --accent: #d63031;
+            --bg: #000000;
+            --text: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Ma Shan Zheng', cursive; /* 中文手写体 */
+            overflow: hidden;
+            height: 100vh;
+            perspective: 1000px; /* 3D透视 */
+        }
+
+        /* === 动态星空背景 === */
+        .stars {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000 url('http://www.script-tutorials.com/demos/360/images/stars.png') repeat top center;
+            z-index: -2;
+            animation: move-stars 200s linear infinite;
+        }
+        @keyframes move-stars { from {background-position:0 0;} to {background-position:-10000px 5000px;} }
+
+        /* === 漂浮爱心层 === */
+        .floating-hearts { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+        .float-heart {
+            position: absolute; color: #ff7675; opacity: 0.6;
+            animation: floatUp linear infinite;
+        }
+
+        /* === 场景容器 === */
+        .stage {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: all 1.5s ease;
+            transform: scale(0.9); filter: blur(10px);
+        }
+        .stage.active {
+            opacity: 1; pointer-events: auto;
+            transform: scale(1); filter: blur(0);
+            z-index: 10;
+        }
+
+        /* === 场景1: 入口 === */
+        .btn-start {
+            padding: 15px 40px; border: 2px solid #fff; color: #fff;
+            font-size: 1.5rem; border-radius: 50px; cursor: pointer;
+            background: rgba(255,255,255,0.1); backdrop-filter: blur(5px);
+            animation: pulse 2s infinite; transition: 0.3s;
+        }
+        .btn-start:hover { background: #fff; color: #000; }
+
+        /* === 场景2: 蛋糕 (极简唯美风) === */
+        .cake-box { position: relative; cursor: pointer; transform: scale(1.5); margin-bottom: 50px; }
+        .flame {
+            width: 15px; height: 35px;
+            background: linear-gradient(-45deg, red, orange);
+            border-radius: 50% 50% 20% 20%;
+            position: absolute; top: -40px; left: 50%; transform: translateX(-50%);
+            animation: flicker 0.5s infinite alternate;
+            box-shadow: 0 0 20px #ff9f43;
+        }
+        .candle-body {
+            width: 10px; height: 50px; background: #fff;
+            position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+        }
+        .cake-base {
+            width: 100px; height: 60px; background: #ffbdc9;
+            border-radius: 10px 10px 0 0; position: relative; top: 50px;
+            box-shadow: inset 0 -10px rgba(0,0,0,0.1);
+        }
+        .cake-cream {
+            position: absolute; top: -10px; width: 100%; height: 20px;
+            background: #fff; border-radius: 10px;
+        }
+        .dark-mask {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 999; opacity: 0; pointer-events: none; transition: opacity 1.5s;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .dark-text { color: #fff; font-size: 1.5rem; opacity: 0; transition: opacity 2s; }
+
+        /* === 场景3: 3D 旋转相册 (核心视觉) === */
+        .gallery-container {
+            width: 200px; height: 300px;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: rotateAlbum 20s linear infinite;
+        }
+        .gallery-container img {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover; border-radius: 10px;
+            border: 3px solid #fff;
+            box-shadow: 0 0 20px rgba(255,118,117,0.5);
+            /* 图片分布逻辑在JS中计算 */
+        }
+        .center-text {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            color: #fff; font-size: 1.2rem; text-align: center; width: 100%; text-shadow: 0 0 10px red;
+            pointer-events: none;
+        }
+
+        /* === 移动端照片展示 === */
+        .mobile-gallery {
+            display: none;
+            width: 90%;
+            max-width: 500px;
+            height: 70vh;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        .mobile-gallery img {
+            width: 100%;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 15px rgba(255,118,117,0.5);
+            opacity: 0;
+            transition: opacity .6s ease;
+        }
+
+        /* === 场景4: 信件 === */
+        .letter-container {
+            width: 90%; max-width: 600px; height: 70vh;
+            background: rgba(255,255,255,0.9);
+            color: #333; padding: 30px; border-radius: 10px;
+            overflow-y: auto; position: relative;
+            box-shadow: 0 0 50px rgba(255,255,255,0.2);
+        }
+        .heart-bg {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 20rem; color: rgba(255,118,117,0.1); z-index: 0;
+            animation: pulse 1s infinite;
+        }
+        #typewriter { position: relative; z-index: 2; line-height: 2; font-size: 1.2rem; white-space: pre-wrap; }
+        .timer-tag {
+            margin-top: 30px; padding-top: 20px; border-top: 1px dashed #ccc;
+            text-align: center; color: var(--accent); font-size: 1.1rem;
+        }
+
+        /* 动画 */
+        @keyframes floatUp { 0% { transform: translateY(100vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(-20vh) rotate(360deg); opacity: 0; } }
+        @keyframes flicker { 0% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0.8; transform: translateX(-50%) scale(0.9); } }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        @keyframes rotateAlbum { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .gallery-container {
+                display: none;
+            }
+            .mobile-gallery {
+                display: block;
+                position: relative;
+                z-index: 21;
+                padding-bottom: 90px;
+            }
+            .stage h2 {
+                font-size: 1.5rem !important;
+                top: 5% !important;
+            }
+            .letter-container {
+                height: 65vh;
+                padding: 20px;
+                font-size: 1rem;
+            }
+            #typewriter {
+                font-size: 1rem;
+            }
+            .heart-bg {
+                font-size: 15rem;
+            }
+            #stage3Overlay {
+                display: none;
+            }
+            .mobile-next {
+                display: block !important;
+                margin: 15px auto;
+                font-size: 1rem;
+                position: fixed;
+                left: 50%;
+                transform: translateX(-50%);
+                bottom: 20px;
+                z-index: 30;
+            }
+        }
+        
+        /* 音乐控制按钮 */
+        .music-control {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        .music-control:hover {
+            background: rgba(255,255,255,0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 动态背景 -->
+    <div class="stars"></div>
+    <div class="floating-hearts" id="hearts-bg"></div>
+
+    <!-- 音乐控制 -->
+    <div class="music-control" onclick="toggleMusic()">
+        <span id="music-icon">🔊</span>
+    </div>
+
+    <!-- 音乐 -->
+    <audio id="bgm" loop>
+        <source src="music/宝石Gem,哩哩 - 执子之手.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- 场景1：封面 -->
+    <div id="stage-1" class="stage active">
+        <h1 style="font-size: 4rem; margin-bottom: 20px; font-family: 'Dancing Script';">Happy Birthday</h1>
+        <p style="margin-bottom: 40px; font-size: 1.2rem; letter-spacing: 2px;">准备好接收你的惊喜了吗？</p>
+        <div class="btn-start" onclick="nextStage(2)">点击开启 ❤️</div>
+    </div>
+
+    <!-- 场景2：许愿 -->
+    <div id="stage-2" class="stage">
+        <div class="cake-box" onclick="blowCandle()">
+            <div class="flame" id="flame"></div>
+            <div class="candle-body"></div>
+            <div class="cake-base">
+                <div class="cake-cream"></div>
+            </div>
+        </div>
+        <p style="margin-top: 80px;">点击火焰，吹灭蜡烛</p>
+        
+        <!-- 黑暗遮罩 -->
+        <div class="dark-mask" id="darkMask">
+            <div class="dark-text" id="darkText">
+                <p>闭上眼睛，许个愿吧...</p>
+                <p style="margin-top:12px;">愿你所有愿望都成真，岁岁平安喜乐。</p>
+                <div class="btn-start" style="margin-top:30px; font-size:1rem; border:1px solid #aaa;" onclick="finishWish()">许好了 ✨</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 场景3：3D相册 -->
+    <div id="stage-3" class="stage">
+        <h2 style="position:absolute; top: 10%; color:#fff; font-size: 2rem;">我们的点点滴滴</h2>
+        <div class="gallery-container" id="gallery">
+            <!-- 这里的图片我使用了网络随机图，确保你直接能看效果 -->
+            <!-- 你之后把 src 改成 "p1.jpg", "p2.jpg" 即可 -->
+            <img src="https://images.unsplash.com/photo-1518105579727-875651476ca3?w=400" style="--i:1">
+            <img src="https://images.unsplash.com/photo-1516726817505-f5ed825624d8?w=400" style="--i:2">
+            <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400" style="--i:3">
+            <img src="https://images.unsplash.com/photo-1529333166437-7750a6dd5a70?w=400" style="--i:4">
+            <img src="https://images.unsplash.com/photo-1523438885200-e635ba2c371e?w=400" style="--i:5">
+            <img src="https://images.unsplash.com/photo-1513279922550-250c2129b13a?w=400" style="--i:6">
+        </div>
+        <!-- 移动端照片展示 -->
+        <div class="mobile-gallery" id="mobileGallery"></div>
+        <div class="center-text">
+            <p style="margin-top: 350px;">点击屏幕继续...</p>
+        </div>
+        <div id="stage3Overlay" style="position: absolute; width: 100%; height: 100%; z-index: 20;" onclick="nextStage(4)"></div>
+        <div class="btn-start mobile-next" onclick="nextStage(4)">继续</div>
+    </div>
+
+    <!-- 场景4：信 -->
+    <div id="stage-4" class="stage">
+        <div class="letter-container">
+            <div class="heart-bg">❤</div>
+            <div id="typewriter"></div>
+            <div class="timer-tag">
+                <p>相爱 732 天，始于 2023.12.16</p>
+                <div id="timer" style="font-size: 1.5rem; font-weight: bold; margin-top: 10px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 烟花库 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        // ================= 配置区 =================
+        // 你的长信内容 (用 \n 换行)
+        const letter = `亲爱的宝贝：
+
+生日快乐！🎂
+
+刚才那个愿望许得那么认真，一定是个很美的梦吧？
+希望能分我一点点，比如...永远和我在一起。
+
+看刚才那些照片，
+不管是傻笑的你，还是生气的你，
+在我眼里都是最可爱的风景。
+
+今天是第 731 天，
+明天就是第 732 天了。
+这就意味着，我们已经一起看了两次春夏秋冬。
+明天不光是你的生日，更是我们的生日，我们在一起的第 732 天。我记得那天我和你表白，希望你能做我女朋友，
+我也很大胆更忐忑，我担心你会拒绝我，会不喜欢我，但是我的觉得
+我必须要和你表白，因为我已经爱上你了，我不会改变的。
+
+我们后来有多少不愉快和不开心，都抛开，我喜欢你在我身边，更喜欢你在的
+每一天，今天祝你生日快乐，我希望你健健康康，一直幸福下去，和我一直永远在一起，
+我爱你我的小阿晶，我们未来的日子只会越来越好。
+
+未来的路还很长，
+但我已经做好了准备，
+牵着你的手，一直走下去。
+
+爱你的我 💖`;
+        
+        // 日期设置
+        const startDate = new Date();
+        startDate.setDate(startDate.getDate() - 731); // 自动推算
+        // ========================================
+
+        // 初始化背景爱心
+        function initHearts() {
+            const container = document.getElementById('hearts-bg');
+            for(let i=0; i<15; i++) {
+                createHeart(container);
+            }
+        }
+        function createHeart(container) {
+            const div = document.createElement('div');
+            div.className = 'float-heart';
+            div.innerHTML = '❤';
+            div.style.left = Math.random() * 100 + '%';
+            div.style.fontSize = (Math.random() * 20 + 10) + 'px';
+            div.style.animationDuration = (Math.random() * 5 + 5) + 's';
+            div.style.animationDelay = (Math.random() * 5) + 's';
+            container.appendChild(div);
+        }
+        initHearts();
+
+        // 音乐控制
+        function toggleMusic() {
+            const bgm = document.getElementById('bgm');
+            const icon = document.getElementById('music-icon');
+            if (bgm.paused) {
+                bgm.play().then(() => {
+                    icon.textContent = '🔊';
+                }).catch(e => {
+                    console.log("Auto-play prevented: ", e);
+                    icon.textContent = '🔇';
+                });
+            } else {
+                bgm.pause();
+                icon.textContent = '🔇';
+            }
+        }
+
+        // 切换场景
+        function nextStage(n) {
+            const bgm = document.getElementById('bgm');
+            if(n === 2 && bgm.paused) {
+                bgm.play().catch(()=>{});
+            }
+
+            document.querySelectorAll('.stage').forEach(el => el.classList.remove('active'));
+            document.getElementById('stage-' + n).classList.add('active');
+
+            if(n === 3) {
+                initGallery();
+                initMobileGallery();
+            }
+            if(n === 4) startLetter();
+        }
+
+        // 吹蜡烛逻辑
+        function blowCandle() {
+            document.getElementById('flame').style.opacity = 0;
+            const mask = document.getElementById('darkMask');
+            mask.style.opacity = 1;
+            mask.style.pointerEvents = 'auto';
+            setTimeout(() => {
+                document.getElementById('darkText').style.opacity = 1;
+            }, 1000);
+        }
+
+        // 完成许愿
+        function finishWish() {
+            document.getElementById('darkMask').style.opacity = 0;
+            document.getElementById('darkMask').style.pointerEvents = 'none';
+            fireworks(); // 满屏烟花
+            setTimeout(() => {
+                nextStage(3);
+            }, 2000);
+        }
+
+        // 3D 相册初始化 (计算角度)
+        function initGallery() {
+            const gallery = document.getElementById('gallery');
+            // Clear existing images
+            gallery.innerHTML = '';
+            
+            for(let i = 1; i <= 15; i++) {
+                const img = document.createElement('img');
+                img.src = `imgs/${i}.jpg`;
+                img.onerror = () => { img.src = `imgs/${i}.png`; };
+                img.style.setProperty('--i', i);
+                img.alt = `我们的美好回忆 ${i}`;
+                gallery.appendChild(img);
+            }
+            
+            // Apply 3D transformation
+            const imgs = gallery.querySelectorAll('img');
+            const total = imgs.length;
+            const deg = 360 / total;
+            imgs.forEach((img, i) => {
+                img.style.transform = `rotateY(${i * deg}deg) translateZ(250px)`;
+            });
+        }
+
+        // 移动端照片展示初始化
+        function initMobileGallery() {
+            const mobileGallery = document.getElementById('mobileGallery');
+            mobileGallery.innerHTML = '';
+            const total = 15;
+            let index = 1;
+            function addOne() {
+                if (index > total) return;
+                const i = index++;
+                const img = new Image();
+                img.src = `imgs/${i}.jpg`;
+                img.onerror = () => { img.src = `imgs/${i}.png`; };
+                img.alt = `我们的美好回忆 ${i}`;
+                img.onload = () => { requestAnimationFrame(() => { img.style.opacity = '1'; }); };
+                mobileGallery.appendChild(img);
+                if (index <= total) {
+                    setTimeout(addOne, 800);
+                }
+            }
+            addOne();
+        }
+
+        // 打字机
+        function startLetter() {
+            const el = document.getElementById('typewriter');
+            let i = 0;
+            const timer = setInterval(() => {
+                if(i < letter.length) {
+                    el.innerHTML += letter.charAt(i) === '\n' ? '<br>' : letter.charAt(i);
+                    i++;
+                    // Only scroll to bottom if user hasn't scrolled up
+                    const container = document.querySelector('.letter-container');
+                    // Check if user is near the bottom before auto-scrolling
+                    const isNearBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 50;
+                    if (isNearBottom) {
+                        container.scrollTop = container.scrollHeight;
+                    }
+                } else {
+                    clearInterval(timer);
+                }
+            }, 150);
+            
+            // 计时器启动
+            setInterval(() => {
+                const now = new Date();
+                const diff = now - startDate;
+                const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const s = Math.floor((diff % (1000 * 60)) / 1000);
+                document.getElementById('timer').innerText = `${d}天 ${h}小时 ${m}分 ${s}秒`;
+            }, 1000);
+        }
+
+        // 烟花函数
+        function fireworks() {
+            var duration = 3 * 1000;
+            var end = Date.now() + duration;
+            (function frame() {
+                confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 } });
+                confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 } });
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+        }
+
+        // 检测设备类型并调整用户可缩放性
+        function adjustViewport() {
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            if (isMobile) {
+                document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=device-width, initial-scale=1.0, user-scalable=yes');
+            }
+        }
+
+        // 页面加载完成后调用
+        document.addEventListener('DOMContentLoaded', function() {
+            adjustViewport();
+        });
+    </script>
+</body>
+</html>
